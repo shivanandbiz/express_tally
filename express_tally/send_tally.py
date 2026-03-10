@@ -18,6 +18,7 @@ def customer():
         )
     if customers:
         for customer in customers:
+            customer['customer_code'] = customer.get('name', customer.get('customer_name'))
             primary_address = customer['customer_primary_address']
 
             if primary_address:
@@ -47,6 +48,7 @@ def supplier():
     if suppliers:
         for supplier in suppliers:
             supplier_name = supplier['name']
+            supplier['customer_code'] = supplier_name
 
             if supplier_name:
                 
@@ -174,6 +176,67 @@ def payments():
 
     return payments
 
+
+@frappe.whitelist()
+def journals():
+
+    payload = json.loads(frappe.request.data)
+    journals = frappe.db.get_all(
+        'Journal Entry',
+        fields=[
+            'name', 'posting_date', 'docstatus', 'company', 'user_remark',
+            'voucher_type'
+            ],
+        filters={ 
+            'company': payload['company'],
+            'docstatus': 1,
+            'voucher_type': 'Journal Entry'
+            },
+        limit=100
+        )
+    if journals:
+        for journal in journals:
+            journal_no = journal['name']
+
+            if journal_no:
+                jv = frappe.get_doc('Journal Entry', journal_no)
+                if jv:
+                    journal['tjournal'] = jv
+                else:
+                    journal['tjournal'] = {}
+
+    return journals
+
+
+@frappe.whitelist()
+def contra():
+
+    payload = json.loads(frappe.request.data)
+    journals = frappe.db.get_all(
+        'Journal Entry',
+        fields=[
+            'name', 'posting_date', 'docstatus', 'company', 'user_remark',
+            'voucher_type'
+            ],
+        filters={ 
+            'company': payload['company'],
+            'docstatus': 1,
+            'voucher_type': 'Contra Entry'
+            },
+        limit=100
+        )
+    if journals:
+        for journal in journals:
+            journal_no = journal['name']
+
+            if journal_no:
+                jv = frappe.get_doc('Journal Entry', journal_no)
+                if jv:
+                    journal['tjournal'] = jv
+                else:
+                    journal['tjournal'] = {}
+
+    return journals
 
 
 @frappe.whitelist()

@@ -168,27 +168,30 @@ def customer():
     tally_response = []
 
     for customer in customers:
+        # Fallback to customer_name if customer_code isn't provided by the TDL
+        cust_code = customer.get('customer_code', customer.get('customer_name'))
+        
         is_exists = frappe.db.exists(
-            customer['doctype'], customer['customer_code'])
+            customer['doctype'], cust_code)
         if not is_exists:
             try:
                 create_account(customer)
 
                 doc = frappe.get_doc(customer)
-                doc.insert(set_name=customer['customer_code'])
+                doc.insert(set_name=cust_code)
 
                 create_contact(customer)
                 create_address(customer)
 
 
                 tally_response.append(
-                    {'name': customer['customer_code'], 'tally_object': 'Ledger', 'message': 'Success'})
+                    {'name': cust_code, 'tally_object': 'Ledger', 'message': 'Success'})
             except Exception as e:
                 tally_response.append(
-                    {'name': customer['customer_code'], 'tally_object': 'Ledger', 'message': str(e)})
+                    {'name': cust_code, 'tally_object': 'Ledger', 'message': str(e)})
         else:
             tally_response.append(
-                    {'name': customer['customer_code'], 'tally_object': 'Ledger', 'message': 'Already Exists'})
+                    {'name': cust_code, 'tally_object': 'Ledger', 'message': 'Already Exists'})
 
         # else:
         #     try:
@@ -369,26 +372,29 @@ def supplier():
     tally_response = []
 
     for supplier in suppliers:
+        # Fallback to supplier_name if customer_code isn't provided by the TDL
+        supp_code = supplier.get('customer_code', supplier.get('supplier_name'))
+        
         is_exists = frappe.db.exists(
-            supplier['doctype'], supplier['customer_code'])
+            supplier['doctype'], supp_code)
         if not is_exists:
             try:
                 create_account(supplier)
 
                 doc = frappe.get_doc(supplier)
-                doc.insert(set_name=supplier['customer_code'])
+                doc.insert(set_name=supp_code)
 
                 create_contact(supplier)
                 create_address(supplier)
 
                 tally_response.append(
-                    {'name': supplier['customer_code'], 'tally_object': 'Ledger', 'message': 'Success'})
+                    {'name': supp_code, 'tally_object': 'Ledger', 'message': 'Success'})
             except Exception as e:
                 tally_response.append(
-                    {'name': supplier['customer_code'], 'tally_object': 'Ledger', 'message': str(e)})
+                    {'name': supp_code, 'tally_object': 'Ledger', 'message': str(e)})
         else:
             tally_response.append(
-                    {'name': supplier['customer_code'], 'tally_object': 'Ledger', 'message': 'Already Exists'})
+                    {'name': supp_code, 'tally_object': 'Ledger', 'message': 'Already Exists'})
         # else:
         #     try:
         #         frappe.db.set_value(supplier['doctype'], supplier['supplier_name'], {
@@ -467,7 +473,9 @@ def create_account(customer):
 def create_contact(customer):
     try:
         doctype = customer['doctype']
-        cus_name = customer['customer_code'] if doctype == 'Customer' else customer['supplier_name']
+        # Also need fallback here just in case customer_code is missing
+        cust_code = customer.get('customer_code', customer.get('customer_name', customer.get('supplier_name', '')))
+        cus_name = cust_code if doctype == 'Customer' else customer.get('supplier_name')
 
         req = {
             "name": customer['ledgercontact'],
@@ -531,7 +539,10 @@ def create_address(customer):
         address3 = customer['address3'] if 'address3' in customer else ""
         address4 = customer['address4'] if 'address4' in customer else ""
         doctype = customer['doctype']
-        cus_name = customer['customer_code'] if doctype == 'Customer' else customer['supplier_name']
+        
+        # Also need fallback here
+        cust_code = customer.get('customer_code', customer.get('customer_name', customer.get('supplier_name', '')))
+        cus_name = cust_code if doctype == 'Customer' else customer.get('supplier_name')
 
         req = {
             "name": cus_name+"-Billing",
